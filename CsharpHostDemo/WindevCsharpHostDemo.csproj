@@ -1,0 +1,47 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <!-- Copie toutes les DLL NuGet dans bin\ pour le déploiement WinDev -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <WindevAppExeDir>$(MSBuildProjectDirectory)\..\WindevApp\Exe\</WindevAppExeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.79" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="6.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="6.0.1" />
+    <PackageReference Include="Npgsql" Version="6.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="appsettings.Development.json">
+      <LogicalName>WindevCsharpHostDemo.appsettings.Development.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <Target Name="CopyToWindevApp" AfterTargets="Build">
+    <ItemGroup>
+      <_DotNetAssemblies Include="$(TargetDir)*.dll" />
+      <_DotNetAssemblies Include="$(TargetDir)*.deps.json" />
+    </ItemGroup>
+    <MakeDir Directories="$(WindevAppExeDir)" />
+    <MakeDir Directories="$(WindevAppExeDir)temp\" />
+    <!-- Supprime les anciennes DLL pour éviter le mélange de versions -->
+    <ItemGroup>
+      <_StaleExeDlls Include="$(WindevAppExeDir)*.dll" />
+    </ItemGroup>
+    <Delete Files="@(_StaleExeDlls)" />
+    <Delete Files="$(WindevAppExeDir)*.deps.json" />
+    <Copy SourceFiles="@(_DotNetAssemblies)" DestinationFolder="$(WindevAppExeDir)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\WindevApp.exe.config" DestinationFolder="$(WindevAppExeDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\WindevApp.exe.config" DestinationFolder="$(MSBuildProjectDirectory)\..\WindevApp\" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <_WindevExecutables Include="$(WindevAppExeDir)*.exe" />
+    </ItemGroup>
+    <Copy Condition="'@(_WindevExecutables)' != ''" SourceFiles="$(MSBuildProjectDirectory)\WindevApp.exe.config" DestinationFiles="@(_WindevExecutables->'%(RootDir)%(Directory)%(Filename).exe.config')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
+
